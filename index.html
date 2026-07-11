@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>METAMORPHOSIS: Sorrow — a horror game about grief</title>
+<meta name="description" content="A psychological horror game about grief. The presence that pursues you wears a familiar face — and it is not here to hurt you. Devlog and updates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,200;0,300;0,400;1,300&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0a0b0e;        /* cold near-black */
+    --void-2: #101218;      /* raised surfaces */
+    --bone: #e9e4da;        /* the game's boneColor, verbatim */
+    --bone-dim: rgba(233, 228, 218, 0.38);
+    --bone-faint: rgba(233, 228, 218, 0.14);
+    --amber: #b9884b;       /* answering-machine LED */
+    --serif: 'Spectral', Georgia, serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  body {
+    background: var(--void);
+    color: var(--bone);
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 1.075rem;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- The Static: a fixed grain veil over everything ---- */
+  .grain {
+    position: fixed; inset: -60px;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain-shift 0.9s steps(4) infinite;
+  }
+  @keyframes grain-shift {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-18px, 12px); }
+    50% { transform: translate(14px, -20px); }
+    75% { transform: translate(-10px, -8px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--bone-dim);
+  }
+
+  /* ---------------- Hero ---------------- */
+  header {
+    min-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 96px 0 64px;
+  }
+
+  h1 {
+    font-weight: 200;
+    font-size: clamp(2.1rem, 7vw, 4.2rem);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    line-height: 1.15;
+    margin: 20px 0 6px;
+  }
+  h1 .sorrow {
+    display: block;
+    font-size: 0.42em;
+    letter-spacing: 0.62em;
+    color: var(--bone-dim);
+    font-style: italic;
+    text-transform: none;
+    font-weight: 300;
+    margin-top: 10px;
+  }
+
+  .thesis {
+    font-style: italic;
+    color: var(--bone-dim);
+    max-width: 34ch;
+    margin: 28px 0 48px;
+    font-size: 1.15rem;
+  }
+
+  /* ---- Signature: the answering machine ---- */
+  .machine {
+    background: var(--void-2);
+    border: 1px solid var(--bone-faint);
+    padding: 26px 28px;
+    max-width: 560px;
+  }
+  .machine-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--bone-dim);
+  }
+  .led {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px 1px rgba(185, 136, 75, 0.7);
+    animation: blink 1.9s infinite;
+    flex: none;
+  }
+  @keyframes blink { 0%, 55% { opacity: 1; } 70%, 85% { opacity: 0.15; } 100% { opacity: 1; } }
+
+  .machine button {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.16em;
+    background: none;
+    border: 1px solid var(--bone-dim);
+    color: var(--bone);
+    padding: 9px 22px;
+    margin-top: 18px;
+    cursor: pointer;
+  }
+  .machine button:hover { border-color: var(--amber); color: var(--amber); }
+
+  .transcript {
+    margin-top: 20px;
+    font-style: italic;
+    color: var(--bone-dim);
+    min-height: 0;
+    white-space: pre-line;
+  }
+  .transcript.playing { min-height: 7.5em; }
+  .transcript .said { color: var(--bone); }
+
+  /* ---------------- Sections ---------------- */
+  section { padding: 96px 0; border-top: 1px solid var(--bone-faint); }
+
+  h2 {
+    font-weight: 200;
+    font-size: 1.7rem;
+    letter-spacing: 0.1em;
+    margin: 14px 0 30px;
+  }
+
+  .pillars { list-style: none; margin-top: 36px; }
+  .pillars li {
+    padding: 22px 0;
+    border-top: 1px solid var(--bone-faint);
+  }
+  .pillars li:last-child { border-bottom: 1px solid var(--bone-faint); }
+  .pillars strong {
+    display: block;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .pillars span { color: var(--bone-dim); font-size: 0.98rem; }
+
+  /* ---- Stills: photographs with the faces missing ---- */
+  .stills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-top: 36px;
+  }
+  .still {
+    aspect-ratio: 16 / 10;
+    background: var(--void-2);
+    border: 1px solid var(--bone-faint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    color: var(--bone-dim);
+    text-transform: uppercase;
+  }
+
+  /* ---------------- Devlog ---------------- */
+  .log { list-style: none; margin-top: 36px; }
+  .log li {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-top: 1px solid var(--bone-faint);
+  }
+  .log li:last-child { border-bottom: 1px solid var(--bone-faint); }
+  .log time {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: var(--bone-dim);
+    padding-top: 5px;
+  }
+  .log h3 { font-weight: 400; font-size: 1.1rem; letter-spacing: 0.03em; }
+  .log p { color: var(--bone-dim); font-size: 0.96rem; margin-top: 4px; }
+  @media (max-width: 540px) {
+    .log li { grid-template-columns: 1fr; gap: 4px; }
+  }
+
+  /* ---------------- Signup / footer ---------------- */
+  .signup {
+    display: flex;
+    gap: 10px;
+    margin-top: 32px;
+    max-width: 460px;
+    flex-wrap: wrap;
+  }
+  .signup input {
+    flex: 1 1 220px;
+    background: var(--void-2);
+    border: 1px solid var(--bone-faint);
+    color: var(--bone);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    padding: 12px 14px;
+  }
+  .signup input::placeholder { color: var(--bone-dim); }
+  .signup button {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    background: var(--bone);
+    border: 1px solid var(--bone);
+    color: var(--void);
+    padding: 12px 24px;
+    cursor: pointer;
+  }
+  .signup button:hover { background: var(--amber); border-color: var(--amber); }
+  .signup-note { font-family: var(--mono); font-size: 0.72rem; color: var(--bone-dim); margin-top: 12px; }
+
+  footer {
+    padding: 60px 0 80px;
+    border-top: 1px solid var(--bone-faint);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--bone-dim);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">A first-person psychological horror game — in development</p>
+    <h1>Metamorphosis<span class="sorrow">Sorrow</span></h1>
+    <p class="thesis">It wears a familiar face. It walks, never runs. And it is not here to hurt you.</p>
+
+    <div class="machine">
+      <div class="machine-head">
+        <span class="led" aria-hidden="true"></span>
+        <span>1 NEW MESSAGE &nbsp;·&nbsp; 00:41</span>
+      </div>
+      <button id="play" aria-controls="transcript">▶&nbsp; PLAY MESSAGE</button>
+      <p class="transcript" id="transcript" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <section id="about">
+    <p class="eyebrow">The game</p>
+    <h2>You cannot outrun what came to forgive you.</h2>
+    <p>
+      Something moves through the house you shared. It knows your name. It knows
+      the fight you never finished. Every hallway is longer when you run — the
+      static thickens, the rooms rearrange, the phone keeps its one message.
+      The only way through is the one thing you cannot bear to do:
+      stand still, and let it reach you.
+    </p>
+
+    <ul class="pillars">
+      <li>
+        <strong>It never runs</strong>
+        <span>The presence only walks — at exactly your walking pace. Sprinting buys you nothing but distance, and distance is where the grief lives.</span>
+      </li>
+      <li>
+        <strong>Running feeds the static</strong>
+        <span>Grief has no health bar. It's in the grain on your eyes, the hiss in your ears, the hallway that stretches while you flee. The game plays your avoidance back at you.</span>
+      </li>
+      <li>
+        <strong>Witnessing heals</strong>
+        <span>Face a memory to the end — a voicemail heard whole, a room entered at last — and that part of the house goes quiet. Forgiveness is a door that only opens from the inside.</span>
+      </li>
+    </ul>
+  </section>
+
+  <section id="stills">
+    <p class="eyebrow">Stills</p>
+    <h2>Some photographs are still developing.</h2>
+    <div class="stills">
+      <div class="still">exposure 01 — pending</div>
+      <div class="still">exposure 02 — pending</div>
+      <div class="still">exposure 03 — pending</div>
+      <div class="still">exposure 04 — pending</div>
+    </div>
+  </section>
+
+  <section id="devlog">
+    <p class="eyebrow">Devlog</p>
+    <h2>Development notes</h2>
+    <ul class="log">
+      <li>
+        <time datetime="2026-07-11">2026-07-11</time>
+        <div>
+          <h3>The static learns to breathe</h3>
+          <p>Ambient audio now follows the grief system — a hiss that never fully sleeps, and a low rumble that only wakes past the halfway point. Facing a voicemail quiets the whole mix. It felt right the first time we heard it.</p>
+        </div>
+      </li>
+      <li>
+        <time datetime="2026-07-08">2026-07-08</time>
+        <div>
+          <h3>It walks now</h3>
+          <p>First working build of the presence. It paces the player's walk speed exactly, stops at arm's reach, and waits. Playtesting note: the waiting is worse than any chase we prototyped.</p>
+        </div>
+      </li>
+      <li>
+        <time datetime="2026-07-02">2026-07-02</time>
+        <div>
+          <h3>One message per day</h3>
+          <p>Voicemails must be heard to the end to count. Interrupt one — run, hide, hang up — and it resets. Grief can't be faced in installments; neither can our answering machine.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section id="follow">
+    <p class="eyebrow">Follow development</p>
+    <h2>Be there when the phone rings.</h2>
+    <p>Leave your email and we'll write when there's something worth hearing — new devlogs, the first trailer, the store page.</p>
+    <form class="signup" onsubmit="event.preventDefault(); this.querySelector('button').textContent='RECEIVED'; ">
+      <input type="email" placeholder="your@email.com" aria-label="Email address" required>
+      <button type="submit">NOTIFY ME</button>
+    </form>
+    <p class="signup-note">No spam. No jump scares in your inbox. Unsubscribe anytime.</p>
+  </section>
+
+  <footer>
+    <span>© 2026 — METAMORPHOSIS: Sorrow</span>
+    <span>a game about grief, made with care</span>
+  </footer>
+
+</div>
+
+<script>
+  // The signature moment: pressing play types out the voicemail.
+  const LINES = [
+    "Hey. I know you're still there.",
+    "You don't have to say anything. You never did.",
+    "I just need you to stop running long enough to hear this —",
+    "",
+    "It was never your fault.",
+  ];
+
+  const btn = document.getElementById('play');
+  const out = document.getElementById('transcript');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let playing = false;
+
+  btn.addEventListener('click', () => {
+    if (playing) return;
+    playing = true;
+    out.textContent = '';
+    out.classList.add('playing');
+    btn.textContent = '■  PLAYING…';
+
+    if (reduceMotion) {
+      out.textContent = LINES.join('\n');
+      finish();
+      return;
+    }
+
+    let line = 0, ch = 0;
+    (function type() {
+      if (line >= LINES.length) { finish(); return; }
+      const current = LINES[line];
+      if (ch <= current.length) {
+        out.textContent = LINES.slice(0, line).join('\n') + (line ? '\n' : '') + current.slice(0, ch);
+        ch++;
+        setTimeout(type, current === '' ? 650 : 42);
+      } else {
+        line++; ch = 0;
+        setTimeout(type, 700);
+      }
+    })();
+
+    function finish() {
+      btn.textContent = '▶  PLAY AGAIN';
+      playing = false;
+    }
+  });
+</script>
+
+</body>
+</html>
